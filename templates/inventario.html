@@ -1,0 +1,180 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="max-w-6xl mx-auto mt-6 bg-[#0f172a] p-6 rounded-xl shadow-xl">
+    <div class="flex justify-between items-center mb-6">
+        <h1 class="text-2xl text-white font-bold">Inventario</h1>
+
+        <button onclick="openModalMovimiento()"
+            class="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg flex items-center gap-2">
+            <i class="fa fa-plus"></i> Registrar Movimiento
+        </button>
+    </div>
+
+    <table id="tablaInventario" class="w-full text-white text-sm stripe hover compact">
+        <thead class="bg-[#1e293b] text-left">
+            <tr>
+                <th class="p-2">Producto</th>
+                <th class="p-2">Stock Actual</th>
+                <th class="p-2">Opciones</th>
+            </tr>
+        </thead>
+    </table>
+</div>
+
+<!-- =========================
+      MODAL MOVIMIENTO
+============================ -->
+<div id="modalMovimiento" class="hidden fixed inset-0 bg-black/60 flex items-center justify-center">
+    <div class="bg-[#0f172a] p-6 rounded-xl w-full max-w-md shadow-lg border border-[#1e293b]">
+        <h2 class="text-xl text-white mb-4 font-semibold">Registrar movimiento</h2>
+
+        <form id="formMovimiento" class="flex flex-col gap-4">
+            <label class="text-white">Producto</label>
+            <select id="producto" class="input" required></select>
+
+            <label class="text-white">Cantidad</label>
+            <input id="cantidad" type="number" min="1" class="input" required>
+
+            <label class="text-white">Tipo de Movimiento</label>
+            <select id="tipo" class="input" required>
+                <option value="ENTRADA">Entrada</option>
+                <option value="SALIDA">Salida</option>
+                <option value="AJUSTE">Ajuste</option>
+            </select>
+
+            <textarea id="motivo" class="input h-20" placeholder="Motivo (opcional)"></textarea>
+
+            <button type="submit" class="py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg">
+                Guardar Movimiento
+            </button>
+
+            <button type="button" onclick="closeModalMovimiento()" class="py-2 bg-gray-600 hover:bg-gray-700 text-white rounded-lg">
+                Cancelar
+            </button>
+        </form>
+    </div>
+</div>
+
+<!-- Styles -->
+<style>
+.input {
+    background: #1e293b;
+    border: 1px solid #334155;
+    padding: 10px 12px;
+    color: white;
+    border-radius: 8px;
+    width: 100%;
+}
+</style>
+
+<!-- Scripts -->
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.css" />
+<script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.js"></script>
+
+<script>
+let tabla;
+let CSRF_TOKEN = '{{ csrf_token }}';
+
+$(document).ready(function () {
+    cargarProductosSelect();
+
+    tabla = $('#tablaInventario').DataTable({
+        ajax: {
+            url: "/inventario/",
+            dataSrc: "data"
+        },
+        pageLength: 8,
+        language: {
+            url: '//cdn.datatables.net/plug-ins/1.13.6/i18n/es-ES.json'
+        },
+        columns: [
+            { data: "producto" },
+            { data: "stock" },
+            {
+                data: "producto_id",
+                render: function(id) {
+                    return `
+                        <button onclick="openModalMovimiento(${id})" 
+                            class="px-3 py-1 bg-blue-900/30 hover:bg-blue-900/50 text-blue-300 rounded-lg">
+                            <i class="fa fa-plus"></i> Movimiento
+                        </button>`;
+                }
+            }
+        ]
+    });
+});
+
+
+/* Abrir modal */
+function openModalMovimiento(producto_id = null) {
+    document.getElementById("formMovimiento").reset();
+    document.getElementById("modalMovimiento").classList.remove("hidden");
+
+    if (producto_id) {
+        document.getElementById("producto").value = producto_id;
+    }
+}
+
+function closeModalMovimiento() {
+    document.getElementById("modalMovimiento").classList.add("hidden");
+}
+
+
+/* Cargar productos para el select */
+async function cargarProductosSelect() {
+    const res = await fetch("/list/");
+    const data = await res.json();
+
+    let select = document.getElementById("producto");
+    select.innerHTML = "";
+
+    data.data.forEach(p => {
+        let opt = document.createElement("option");
+        opt.value = p.id;
+        opt.textContent = p.nombre;
+        select.appendChild(opt);
+    });
+}
+
+
+/* Guardar movimiento */
+document.getElementById("formMovimiento").addEventListener("submit", async function(e) {
+    e.preventDefault();
+
+    const payload = {
+        producto: document.getElementById("producto").value,
+        cantidad: document.getElementById("cantidad").value,
+        tipo: document.getElementById("tipo").value,
+        motivo: document.getElementById("motivo").value
+    };
+
+    try {
+        const res = await fetch("/inventario/movimiento/", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "X-CSRFToken": CSRF_TOKEN,
+                "X-Requested-With": "XMLHttpRequest"
+            },
+            body: JSON.stringify(payload)
+        });
+
+        const result = await res.json();
+
+        if (result.success) {
+            Swal.fire("Éxito", "Movimiento registrado", "success");
+            closeModalMovimiento();
+            tabla.ajax.reload();
+        } else {
+            Swal.fire("Error", result.error || "No se pudo guardar", "error");
+        }
+    } catch (error) {
+        Swal.fire("Error", "Problema de conexión", "error");
+    }
+});
+</script>
+
+{% endblock %}

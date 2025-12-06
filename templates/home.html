@@ -1,0 +1,624 @@
+{% extends "base.html" %}
+{% block title %}Dashboard - Sistema de Gestión{% endblock %}
+
+{% block content %}
+
+<div class="max-w-7xl mx-auto">
+
+    <!-- Encabezado con fecha y filtros -->
+    <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
+        <div>
+            <h1 class="text-3xl font-bold text-white">Dashboard</h1>
+            <p class="text-gray-400 mt-1" id="fecha-actual"></p>
+        </div>
+        
+        <div class="flex gap-3 items-center">
+            <!-- Selector de rango de fecha -->
+            <div class="flex gap-2 bg-[#1e293b] p-2 rounded-lg">
+                <input type="date" id="fecha-inicio" class="bg-[#0f172a] text-white px-3 py-1 rounded border border-gray-700">
+                <span class="text-gray-400 self-center">a</span>
+                <input type="date" id="fecha-fin" class="bg-[#0f172a] text-white px-3 py-1 rounded border border-gray-700">
+                <button onclick="filtrarDashboard()" class="px-4 py-1 bg-blue-600 hover:bg-blue-700 text-white rounded">
+                    Filtrar
+                </button>
+                <button onclick="resetFiltros()" class="px-3 py-1 bg-gray-700 hover:bg-gray-600 text-white rounded">
+                    <i class="fa fa-refresh"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tarjetas principales de estadísticas -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+        <!-- Card 1: Ventas Hoy -->
+        <div class="bg-gradient-to-br from-blue-900/30 to-blue-500/10 backdrop-blur-sm p-6 rounded-2xl border border-blue-500/20 shadow-lg hover:shadow-blue-500/10 transition-all">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-gray-400 text-sm">Ventas Hoy</p>
+                    <h2 class="text-3xl font-bold text-white mt-2" id="ventas-hoy">0</h2>
+                </div>
+                <div class="bg-blue-500/20 p-3 rounded-full">
+                    <i class="fa fa-shopping-cart text-blue-400 text-2xl"></i>
+                </div>
+            </div>
+            <div class="mt-4 pt-4 border-t border-blue-500/20">
+                <p class="text-green-400 text-sm">
+                    <i class="fa fa-arrow-up mr-1"></i>
+                    <span id="ventas-tendencia">--</span> respecto ayer
+                </p>
+            </div>
+        </div>
+
+        <!-- Card 2: Ingresos Hoy -->
+        <div class="bg-gradient-to-br from-green-900/30 to-green-500/10 backdrop-blur-sm p-6 rounded-2xl border border-green-500/20 shadow-lg hover:shadow-green-500/10 transition-all">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-gray-400 text-sm">Ingresos Hoy</p>
+                    <h2 class="text-3xl font-bold text-white mt-2" id="ingresos-hoy">$0.00</h2>
+                </div>
+                <div class="bg-green-500/20 p-3 rounded-full">
+                    <i class="fa fa-money-bill-wave text-green-400 text-2xl"></i>
+                </div>
+            </div>
+            <div class="mt-4 pt-4 border-t border-green-500/20">
+                <p class="text-green-400 text-sm">
+                    <i class="fa fa-arrow-up mr-1"></i>
+                    <span id="ingresos-tendencia">--</span> respecto ayer
+                </p>
+            </div>
+        </div>
+
+        <!-- Card 3: Stock Bajo -->
+        <div class="bg-gradient-to-br from-orange-900/30 to-orange-500/10 backdrop-blur-sm p-6 rounded-2xl border border-orange-500/20 shadow-lg hover:shadow-orange-500/10 transition-all">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-gray-400 text-sm">Stock Bajo</p>
+                    <h2 class="text-3xl font-bold text-white mt-2" id="stock-bajo">0</h2>
+                </div>
+                <div class="bg-orange-500/20 p-3 rounded-full">
+                    <i class="fa fa-exclamation-triangle text-orange-400 text-2xl"></i>
+                </div>
+            </div>
+            <div class="mt-4 pt-4 border-t border-orange-500/20">
+                <p class="text-orange-400 text-sm">
+                    <i class="fa fa-exclamation-circle mr-1"></i>
+                    Productos con menos de 10 unidades
+                </p>
+            </div>
+        </div>
+
+        <!-- Card 4: Ventas Mes -->
+        <div class="bg-gradient-to-br from-purple-900/30 to-purple-500/10 backdrop-blur-sm p-6 rounded-2xl border border-purple-500/20 shadow-lg hover:shadow-purple-500/10 transition-all">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-gray-400 text-sm">Ventas Este Mes</p>
+                    <h2 class="text-3xl font-bold text-white mt-2" id="ventas-mes">0</h2>
+                </div>
+                <div class="bg-purple-500/20 p-3 rounded-full">
+                    <i class="fa fa-chart-bar text-purple-400 text-2xl"></i>
+                </div>
+            </div>
+            <div class="mt-4 pt-4 border-t border-purple-500/20">
+                <p class="text-purple-400 text-sm">
+                    <i class="fa fa-calendar mr-1"></i>
+                    Mes actual
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sección de gráficos -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+        <!-- Gráfico de ventas últimos 7 días -->
+        <div class="bg-[#0f172a] p-6 rounded-2xl border border-[#1e293b] shadow-xl">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-xl font-bold text-white">Ventas últimos 7 días</h2>
+                <div class="flex gap-2">
+                    <button onclick="cambiarGrafico('ventas')" class="px-3 py-1 bg-blue-600 text-white rounded text-sm">
+                        Ventas
+                    </button>
+                    <button onclick="cambiarGrafico('ingresos')" class="px-3 py-1 bg-gray-700 hover:bg-gray-600 text-white rounded text-sm">
+                        Ingresos
+                    </button>
+                </div>
+            </div>
+            <div class="h-80">
+                <canvas id="graficoVentas"></canvas>
+            </div>
+        </div>
+
+        <!-- Gráfico de productos más vendidos -->
+        <div class="bg-[#0f172a] p-6 rounded-2xl border border-[#1e293b] shadow-xl">
+            <h2 class="text-xl font-bold text-white mb-6">Productos más vendidos</h2>
+            <div class="h-80">
+                <canvas id="graficoProductos"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sección inferior con tablas -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        <!-- Últimas ventas -->
+        <div class="bg-[#0f172a] p-6 rounded-2xl border border-[#1e293b] shadow-xl">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-xl font-bold text-white">Últimas ventas</h2>
+                <a href="/ventas/" class="text-blue-400 hover:text-blue-300 text-sm">
+                    Ver todas <i class="fa fa-arrow-right ml-1"></i>
+                </a>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-white text-sm">
+                    <thead class="bg-[#1e293b]">
+                        <tr>
+                            <th class="p-3 text-left">ID</th>
+                            <th class="p-3 text-left">Hora</th>
+                            <th class="p-3 text-left">Usuario</th>
+                            <th class="p-3 text-left">Total</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabla-ventas-recientes">
+                        <!-- Se llena con JavaScript -->
+                        <tr>
+                            <td colspan="4" class="p-3 text-center text-gray-500">Cargando...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Stock crítico -->
+        <div class="bg-[#0f172a] p-6 rounded-2xl border border-[#1e293b] shadow-xl">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-xl font-bold text-white">Stock crítico</h2>
+                <a href="/inventario/" class="text-orange-400 hover:text-orange-300 text-sm">
+                    Ver inventario <i class="fa fa-arrow-right ml-1"></i>
+                </a>
+            </div>
+            <div class="space-y-3">
+                <div id="lista-stock-critico">
+                    <!-- Se llena con JavaScript -->
+                    <div class="text-center text-gray-500 py-4">Cargando...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+
+</div>
+
+<!-- AÑADIR ESTOS SCRIPTS AL INICIO DEL BLOQUE DE SCRIPTS -->
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.0.0"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+<script>
+// Definir variable global para CSRF token
+let CSRF_TOKEN = '{{ csrf_token }}';
+let chartVentas, chartProductos;
+let tipoGrafico = 'ventas'; // 'ventas' o 'ingresos'
+
+// Función para usar fetch en lugar de $.ajax para evitar dependencia de jQuery
+async function fetchData(url, options = {}) {
+    try {
+        const response = await fetch(url, options);
+        return await response.json();
+    } catch (error) {
+        console.error('Error fetching data:', error);
+        throw error;
+    }
+}
+
+// Versión sin jQuery de document.ready
+document.addEventListener('DOMContentLoaded', function() {
+    // Configurar fechas por defecto
+    const hoy = new Date();
+    const ayer = new Date(hoy);
+    ayer.setDate(hoy.getDate() - 1);
+    
+    document.getElementById('fecha-inicio').value = ayer.toISOString().split('T')[0];
+    document.getElementById('fecha-fin').value = hoy.toISOString().split('T')[0];
+    
+    // Cargar datos del dashboard
+    cargarDashboard();
+    
+    // Configurar gráficos
+    inicializarGraficos();
+});
+
+async function cargarDashboard() {
+    try {
+        const response = await fetchData('/dashboard/data/');
+        if (response.success) {
+            actualizarDashboard(response);
+        } else {
+            mostrarError('No se pudieron cargar los datos');
+        }
+    } catch (error) {
+        mostrarError('Error de conexión');
+    }
+}
+
+function actualizarDashboard(data) {
+    // Actualizar tarjetas
+    document.getElementById('ventas-hoy').textContent = data.stats.ventas_hoy;
+    document.getElementById('ingresos-hoy').textContent = '$' + data.stats.ingresos_hoy.toFixed(2);
+    document.getElementById('stock-bajo').textContent = data.stats.stock_bajo;
+    document.getElementById('ventas-mes').textContent = data.stats.ventas_mes;
+    document.getElementById('fecha-actual').textContent = 'Última actualización: ' + data.stats.fecha_actual;
+    
+    // Actualizar gráficos
+    actualizarGraficoVentas(data.charts.ventas_7_dias);
+    actualizarGraficoProductos(data.charts.productos_top);
+    
+    // Actualizar tabla de ventas recientes
+    actualizarVentasRecientes(data.recent.ventas);
+    
+    // Actualizar lista de stock crítico
+    actualizarStockCritico(data.recent.stock_critico);
+}
+
+function actualizarGraficoVentas(datos) {
+    if (chartVentas) {
+        chartVentas.destroy();
+    }
+    
+    const ctx = document.getElementById('graficoVentas').getContext('2d');
+    chartVentas = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: datos.fechas,
+            datasets: [{
+                label: tipoGrafico === 'ventas' ? 'Ventas' : 'Ingresos ($)',
+                data: tipoGrafico === 'ventas' ? datos.ventas : datos.ingresos,
+                borderColor: tipoGrafico === 'ventas' ? '#3b82f6' : '#10b981',
+                backgroundColor: tipoGrafico === 'ventas' ? 'rgba(59, 130, 246, 0.1)' : 'rgba(16, 185, 129, 0.1)',
+                borderWidth: 2,
+                fill: true,
+                tension: 0.4
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    labels: {
+                        color: '#e2e8f0'
+                    }
+                },
+                tooltip: {
+                    mode: 'index',
+                    intersect: false,
+                    backgroundColor: '#1e293b',
+                    titleColor: '#e2e8f0',
+                    bodyColor: '#cbd5e1',
+                    borderColor: '#475569',
+                    borderWidth: 1
+                }
+            },
+            scales: {
+                x: {
+                    grid: {
+                        color: '#334155'
+                    },
+                    ticks: {
+                        color: '#94a3b8'
+                    }
+                },
+                y: {
+                    beginAtZero: true,
+                    grid: {
+                        color: '#334155'
+                    },
+                    ticks: {
+                        color: '#94a3b8'
+                    }
+                }
+            }
+        }
+    });
+}
+
+function actualizarGraficoProductos(datos) {
+    if (chartProductos) {
+        chartProductos.destroy();
+    }
+    
+    const ctx = document.getElementById('graficoProductos').getContext('2d');
+    chartProductos = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: datos.nombres,
+            datasets: [{
+                label: 'Unidades vendidas',
+                data: datos.cantidades,
+                backgroundColor: [
+                    'rgba(59, 130, 246, 0.7)',
+                    'rgba(16, 185, 129, 0.7)',
+                    'rgba(245, 158, 11, 0.7)',
+                    'rgba(139, 92, 246, 0.7)',
+                    'rgba(239, 68, 68, 0.7)'
+                ],
+                borderColor: [
+                    'rgb(59, 130, 246)',
+                    'rgb(16, 185, 129)',
+                    'rgb(245, 158, 11)',
+                    'rgb(139, 92, 246)',
+                    'rgb(239, 68, 68)'
+                ],
+                borderWidth: 1
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: false
+                },
+                datalabels: {
+                    color: '#ffffff',
+                    font: {
+                        weight: 'bold'
+                    },
+                    formatter: function(value) {
+                        return value;
+                    }
+                }
+            },
+            scales: {
+                x: {
+                    grid: {
+                        color: '#334155'
+                    },
+                    ticks: {
+                        color: '#94a3b8'
+                    }
+                },
+                y: {
+                    beginAtZero: true,
+                    grid: {
+                        color: '#334155'
+                    },
+                    ticks: {
+                        color: '#94a3b8'
+                    }
+                }
+            }
+        },
+        plugins: [ChartDataLabels]
+    });
+}
+
+function actualizarVentasRecientes(ventas) {
+    const tbody = document.getElementById('tabla-ventas-recientes');
+    tbody.innerHTML = '';
+    
+    if (ventas.length === 0) {
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="4" class="p-3 text-center text-gray-500">No hay ventas recientes</td>
+            </tr>
+        `;
+        return;
+    }
+    
+    ventas.forEach(venta => {
+        const tr = document.createElement('tr');
+        tr.className = 'border-b border-gray-800 hover:bg-[#1e293b]';
+        tr.innerHTML = `
+            <td class="p-3">#${venta.id}</td>
+            <td class="p-3">${venta.fecha}</td>
+            <td class="p-3">${venta.usuario}</td>
+            <td class="p-3 text-green-400 font-semibold">$${venta.total.toFixed(2)}</td>
+        `;
+        tbody.appendChild(tr);
+    });
+}
+
+function actualizarStockCritico(productos) {
+    const container = document.getElementById('lista-stock-critico');
+    container.innerHTML = '';
+    
+    if (productos.length === 0) {
+        container.innerHTML = `
+            <div class="text-center text-green-400 py-4">
+                <i class="fa fa-check-circle text-2xl mb-2"></i>
+                <p>Todo el stock está en niveles seguros</p>
+            </div>
+        `;
+        return;
+    }
+    
+    productos.forEach(producto => {
+        const div = document.createElement('div');
+        div.className = 'flex items-center justify-between p-3 bg-gradient-to-r from-orange-900/20 to-red-900/10 rounded-lg border border-orange-500/20';
+        div.innerHTML = `
+            <div>
+                <h3 class="font-medium text-white">${producto.nombre}</h3>
+                <p class="text-sm text-gray-400">Stock actual: ${producto.stock} unidades</p>
+            </div>
+            <div class="px-3 py-1 rounded-full ${producto.nivel === 'CRÍTICO' ? 'bg-red-500/20 text-red-300' : 'bg-orange-500/20 text-orange-300'}">
+                ${producto.nivel}
+            </div>
+        `;
+        container.appendChild(div);
+    });
+}
+
+function cambiarGrafico(tipo) {
+    tipoGrafico = tipo;
+    // Recargar datos para actualizar gráfico
+    cargarDashboard();
+}
+
+async function filtrarDashboard() {
+    const fechaInicio = document.getElementById('fecha-inicio').value;
+    const fechaFin = document.getElementById('fecha-fin').value;
+    
+    if (!fechaInicio || !fechaFin) {
+        mostrarError('Selecciona ambas fechas');
+        return;
+    }
+    
+    if (new Date(fechaInicio) > new Date(fechaFin)) {
+        mostrarError('La fecha inicio no puede ser mayor a la fecha fin');
+        return;
+    }
+    
+    try {
+        const response = await fetchData('/dashboard/filter/', {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': CSRF_TOKEN,
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                fecha_inicio: fechaInicio,
+                fecha_fin: fechaFin
+            })
+        });
+        
+        if (response.success) {
+            // Actualizar estadísticas con datos filtrados
+            document.getElementById('ventas-hoy').textContent = response.stats.ventas_periodo;
+            document.getElementById('ingresos-hoy').textContent = '$' + response.stats.ingresos_periodo.toFixed(2);
+            
+            // Actualizar gráfico con nuevo rango
+            actualizarGraficoVentas({
+                fechas: response.charts.ventas_rango.fechas,
+                ventas: response.charts.ventas_rango.ventas,
+                ingresos: response.charts.ventas_rango.ingresos
+            });
+            
+            // Actualizar fecha mostrada
+            const inicio = new Date(fechaInicio);
+            const fin = new Date(fechaFin);
+            document.getElementById('fecha-actual').textContent = 
+                `Período: ${inicio.toLocaleDateString()} - ${fin.toLocaleDateString()}`;
+            
+            mostrarExito('Datos filtrados correctamente');
+        }
+    } catch (error) {
+        mostrarError('No se pudieron filtrar los datos');
+    }
+}
+
+function resetFiltros() {
+    // Resetear fechas a hoy y ayer
+    const hoy = new Date();
+    const ayer = new Date(hoy);
+    ayer.setDate(hoy.getDate() - 1);
+    
+    document.getElementById('fecha-inicio').value = ayer.toISOString().split('T')[0];
+    document.getElementById('fecha-fin').value = hoy.toISOString().split('T')[0];
+    
+    // Recargar dashboard completo
+    cargarDashboard();
+    mostrarInfo('Filtros restablecidos');
+}
+
+function inicializarGraficos() {
+    // Gráfico de ventas placeholder
+    const ctxVentas = document.getElementById('graficoVentas').getContext('2d');
+    chartVentas = new Chart(ctxVentas, {
+        type: 'line',
+        data: {
+            labels: ['Cargando...'],
+            datasets: [{
+                label: 'Ventas',
+                data: [0],
+                borderColor: '#3b82f6',
+                backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                borderWidth: 2,
+                fill: true
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false
+        }
+    });
+    
+    // Gráfico de productos placeholder
+    const ctxProductos = document.getElementById('graficoProductos').getContext('2d');
+    chartProductos = new Chart(ctxProductos, {
+        type: 'bar',
+        data: {
+            labels: ['Cargando...'],
+            datasets: [{
+                label: 'Productos',
+                data: [0],
+                backgroundColor: 'rgba(59, 130, 246, 0.7)'
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false
+        }
+    });
+}
+
+// Funciones helper para mostrar notificaciones
+function mostrarExito(mensaje) {
+    Swal.fire({
+        icon: 'success',
+        title: 'Éxito',
+        text: mensaje,
+        timer: 2000,
+        showConfirmButton: false
+    });
+}
+
+function mostrarError(mensaje) {
+    Swal.fire({
+        icon: 'error',
+        title: 'Error',
+        text: mensaje
+    });
+}
+
+function mostrarInfo(mensaje) {
+    Swal.fire({
+        icon: 'info',
+        title: 'Información',
+        text: mensaje,
+        timer: 2000,
+        showConfirmButton: false
+    });
+}
+
+// Actualizar automáticamente cada 60 segundos
+setInterval(cargarDashboard, 60000);
+</script>
+
+<style>
+/* Animaciones para tarjetas */
+.card-hover {
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+.card-hover:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+}
+
+/* Scroll personalizado */
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+::-webkit-scrollbar-track {
+    background: #1e293b;
+}
+::-webkit-scrollbar-thumb {
+    background: #475569;
+    border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+    background: #64748b;
+}
+</style>
+
+{% endblock %}

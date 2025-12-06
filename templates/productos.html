@@ -1,0 +1,306 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+.input {
+    background: #1e293b;
+    border: 1px solid #334155;
+    padding: 10px 12px;
+    color: white;
+    border-radius: 8px;
+    width: 100%;
+    transition: border-color 0.3s;
+}
+
+.input:focus {
+    outline: none;
+    border-color: #0ea5e9;
+    box-shadow: 0 0 0 2px rgba(14, 165, 233, 0.2);
+}
+
+table.dataTable tbody tr {
+    background-color: #0f172a;
+    border-bottom: 1px solid #1e293b;
+}
+
+table.dataTable tbody tr:hover {
+    background-color: #1e293b;
+}
+
+.dataTables_wrapper .dataTables_paginate .paginate_button {
+    color: #cbd5e1 !important;
+    border: 1px solid #334155 !important;
+    background: #1e293b !important;
+}
+
+.dataTables_wrapper .dataTables_paginate .paginate_button.current {
+    background: #0ea5e9 !important;
+    color: white !important;
+    border-color: #0ea5e9 !important;
+}
+</style>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+<div class="max-w-6xl mx-auto mt-6 bg-[#0f172a] p-6 rounded-xl shadow-xl">
+    <div class="flex justify-between items-center mb-6">
+        <h1 class="text-2xl text-white font-bold">Productos</h1>
+
+        <button onclick="openModalCreate()"
+            class="px-4 py-2 bg-[#0ea5e9] hover:bg-[#38bdf8] text-white rounded-lg flex items-center gap-2">
+            <i class="fa fa-plus"></i> Nuevo
+        </button>
+    </div>
+
+    <table id="tablaProductos" 
+           class="w-full text-white text-sm stripe hover compact">
+        <thead class="bg-[#1e293b] text-left">
+            <tr>
+                <th class="p-2">Nombre</th>
+                <th class="p-2">Precio</th>
+                <th class="p-2">Costo</th>
+                <th class="p-2">Estado</th>
+                <th class="p-2 text-center">Acciones</th>
+            </tr>
+        </thead>
+    </table>
+</div>
+
+<!-- =========================
+      MODAL
+============================ -->
+<div id="modalForm" class="hidden fixed inset-0 bg-black/60 flex items-center justify-center">
+    <div class="bg-[#0f172a] p-6 rounded-xl w-full max-w-md shadow-lg border border-[#1e293b]">
+        <h2 id="modalTitle" class="text-xl text-white mb-4 font-semibold"></h2>
+
+        <form id="formProducto" class="flex flex-col gap-4">
+            <input type="hidden" id="producto_id">
+
+            <input id="nombre" placeholder="Nombre" class="input" required>
+            <input id="precio" type="number" placeholder="Precio" class="input" required>
+            <input id="costo" type="number" placeholder="Costo" class="input" required>
+            <textarea id="descripcion" placeholder="Descripción" class="input h-20"></textarea>
+
+            <label class="text-white text-sm flex gap-2 items-center">
+                <input type="checkbox" id="activo"> Activo
+            </label>
+
+            <button type="submit" class="py-2 bg-[#0ea5e9] hover:bg-[#38bdf8] text-white rounded-lg">
+                Guardar
+            </button>
+            <button type="button" onclick="closeModal()" class="py-2 bg-gray-600 hover:bg-gray-700 text-white rounded-lg">
+                Cancelar
+            </button>
+        </form>
+    </div>
+</div>
+
+<style>
+.input {
+    background: transparent;
+    border: 1px solid #1e293b;
+    padding: 8px 12px;
+    color: white;
+    border-radius: 8px;
+}
+</style>
+
+<!-- Scripts -->
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+<link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.css" />
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.js"></script>
+<script>
+let tabla;
+let CSRF_TOKEN = '{{ csrf_token }}';
+
+$(document).ready(function () {
+    tabla = $('#tablaProductos').DataTable({
+        ajax: {
+            url: "/productos/",
+            dataSrc: "data"  // Especifica que los datos están en la propiedad "data"
+        },
+        pageLength: 8,
+        order: [[0, 'asc']],
+        language: {
+            url: '//cdn.datatables.net/plug-ins/1.13.6/i18n/es-ES.json'
+        },
+        columns: [
+            { data: "nombre" },
+            { 
+                data: "precio",
+                render: function(data, type, row) {
+                    return '$' + parseFloat(data).toFixed(2);
+                }
+            },
+            { 
+                data: "costo",
+                render: function(data, type, row) {
+                    return '$' + parseFloat(data).toFixed(2);
+                }
+            },
+            {
+                data: "activo",
+                render: function(val) {
+                    return val
+                        ? '<span class="px-2 py-1 bg-green-900/30 text-green-400 rounded text-xs font-semibold">Activo</span>'
+                        : '<span class="px-2 py-1 bg-red-900/30 text-red-400 rounded text-xs font-semibold">Inactivo</span>';
+                }
+            },
+            {
+                data: "id",
+                className: "text-center",
+                render: function(id) {
+                    return `
+                        <button onclick="editProducto(${id})"
+                            class="px-3 py-1 bg-blue-900/30 hover:bg-blue-900/50 text-blue-300 rounded-lg mx-1">
+                            <i class="fa fa-edit"></i>
+                        </button>
+                        <button onclick="deleteProducto(${id})"
+                            class="px-3 py-1 bg-red-900/30 hover:bg-red-900/50 text-red-300 rounded-lg mx-1">
+                            <i class="fa fa-trash"></i>
+                        </button>
+                    `;
+                }
+            }
+        ]
+    });
+});
+
+function openModalCreate() {
+    document.getElementById("formProducto").reset();
+    document.getElementById("producto_id").value = "";
+    document.getElementById("activo").checked = true;
+    document.getElementById("modalTitle").innerText = "Nuevo Producto";
+    document.getElementById("modalForm").classList.remove("hidden");
+}
+
+function closeModal() {
+    document.getElementById("modalForm").classList.add("hidden");
+}
+async function editProducto(id) {
+    console.log("Editando producto ID:", id);
+    
+    try {
+        // Usa la nueva ruta específica para un producto
+        const response = await fetch(`/productos/${id}/`, {
+            headers: {
+                "X-Requested-With": "XMLHttpRequest"
+            }
+        });
+        
+        console.log("Response status:", response.status);
+        
+        if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
+        
+        const result = await response.json();
+        console.log("Resultado:", result);
+        
+        if (result.success && result.producto) {
+            const p = result.producto;
+            
+            document.getElementById("producto_id").value = p.id;
+            document.getElementById("nombre").value = p.nombre || "";
+            document.getElementById("precio").value = p.precio || 0;
+            document.getElementById("costo").value = p.costo || 0;
+            document.getElementById("descripcion").value = p.descripcion || "";
+            document.getElementById("activo").checked = p.activo;
+            
+            document.getElementById("modalTitle").innerText = "Editar Producto";
+            document.getElementById("modalForm").classList.remove("hidden");
+        } else {
+            Swal.fire("Error", result.error || "Producto no encontrado", "error");
+        }
+    } catch (error) {
+        console.error("Error completo en editProducto:", error);
+        Swal.fire("Error", "No se pudo cargar el producto: " + error.message, "error");
+    }
+}
+
+document.getElementById("formProducto").addEventListener("submit", async function(e) {
+    e.preventDefault();
+
+    const id = document.getElementById("producto_id").value;
+    const url = id ? `/productos/update/${id}/` : `/productos/create/`;
+
+    const payload = {
+        nombre: document.getElementById("nombre").value,
+        precio: parseFloat(document.getElementById("precio").value),
+        costo: parseFloat(document.getElementById("costo").value),
+        descripcion: document.getElementById("descripcion").value,
+        activo: document.getElementById("activo").checked
+    };
+
+    try {
+        const res = await fetch(url, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "X-CSRFToken": CSRF_TOKEN,
+                "X-Requested-With": "XMLHttpRequest"
+            },
+            body: JSON.stringify(payload)
+        });
+
+        const result = await res.json();
+
+        if (res.ok && result.success) {
+            Swal.fire({
+                title: "Éxito",
+                text: "Producto guardado correctamente",
+                icon: "success",
+                timer: 1500
+            });
+            closeModal();
+            tabla.ajax.reload(null, false); // false mantiene la página actual
+        } else {
+            Swal.fire("Error", result.error || "Error al guardar", "error");
+        }
+    } catch (error) {
+        Swal.fire("Error", "Error de conexión", "error");
+    }
+});
+
+async function deleteProducto(id) {
+    const { isConfirmed } = await Swal.fire({
+        title: "¿Eliminar producto?",
+        text: "Esta acción no se puede deshacer",
+        icon: "warning",
+        showCancelButton: true,
+        confirmButtonText: "Sí, eliminar",
+        cancelButtonText: "Cancelar",
+        confirmButtonColor: "#ef4444"
+    });
+
+    if (isConfirmed) {
+        try {
+            const res = await fetch(`/productos/delete/${id}/`, {
+                method: "POST",
+                headers: {
+                    "X-CSRFToken": CSRF_TOKEN,
+                    "X-Requested-With": "XMLHttpRequest"
+                }
+            });
+
+            const result = await res.json();
+
+            if (res.ok && result.success) {
+                Swal.fire({
+                    title: "Eliminado",
+                    text: "Producto eliminado correctamente",
+                    icon: "success",
+                    timer: 1500
+                });
+                tabla.ajax.reload(null, false);
+            } else {
+                Swal.fire("Error", result.error || "Error al eliminar", "error");
+            }
+        } catch (error) {
+            Swal.fire("Error", "Error de conexión", "error");
+        }
+    }
+}
+</script>
+
+{% endblock %}

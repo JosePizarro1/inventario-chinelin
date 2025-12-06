@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Chinelín{% endblock %}</title>
+
+    <!-- Tailwind CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <meta name="csrf-token" content="{{ csrf_token }}">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" 
+          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+    <!-- Estilo personalizado -->
+    <style>
+        .neon-border {
+            box-shadow: 0 0 15px rgba(14,165,233,0.4);
+        }
+        .neon-hover:hover {
+            box-shadow: 0 0 20px rgba(56,189,248,0.6);
+            transform: scale(1.02);
+        }
+    </style>
+</head>
+
+<body class="bg-[#0b1020] min-h-screen text-white flex font-sans">
+
+    <!-- SIDEBAR -->
+    <aside class="w-64 bg-[#0d1628] border-r border-[#1e293b] px-5 py-6 flex flex-col gap-6 neon-border">
+
+        <!-- Logo -->
+        <div class="text-center mb-4">
+            <h1 class="text-2xl font-semibold tracking-wide text-[#38bdf8]">
+                <i class="fa-solid fa-dragon mr-2"></i> Chinelín
+            </h1>
+            <p class="text-xs text-[#64748b]">Panel interno</p>
+        </div>
+
+        <!-- Menú -->
+        <nav class="flex flex-col gap-4 text-sm">
+
+            <a href="/home/" class="flex items-center gap-3 px-3 py-2 rounded-lg 
+                hover:bg-[#1e293b] transition neon-hover">
+                <i class="fa-solid fa-house"></i> Dashboard
+            </a>
+
+            <a href="{% url 'productos' %}" 
+            class="flex items-center gap-3 px-3 py-2 rounded-lg 
+                    hover:bg-[#1e293b] transition neon-hover">
+                <i class="fa-solid fa-box"></i> Productos
+            </a>
+
+
+            <a href="/inventario/" class="flex items-center gap-3 px-3 py-2 rounded-lg 
+                hover:bg-[#1e293b] transition neon-hover">
+                <i class="fa-solid fa-warehouse"></i> Inventario
+            </a>
+
+            <a href="/movimientos/" class="flex items-center gap-3 px-3 py-2 rounded-lg 
+                hover:bg-[#1e293b] transition neon-hover">
+                <i class="fa-solid fa-arrows-rotate"></i> Movimientos
+            </a>
+
+            <a href="/ventas/" class="flex items-center gap-3 px-3 py-2 rounded-lg 
+                hover:bg-[#1e293b] transition neon-hover">
+                <i class="fa-solid fa-file-invoice-dollar"></i> Ventas
+            </a>
+
+
+
+
+
+        </nav>
+
+
+        <div class="mt-auto">
+            <a href="/logout/" class="flex items-center gap-3 px-3 py-2 rounded-lg 
+                bg-red-600/20 text-red-400 hover:bg-red-600/30 transition">
+                <i class="fa-solid fa-right-from-home"></i> Cerrar sesión
+            </a>
+        </div>
+
+    </aside>
+
+    <!-- CONTENIDO PRINCIPAL -->
+    <main class="flex-1 p-8">
+
+        <!-- HEADER -->
+        <header class="flex items-center justify-between mb-8">
+
+            <h2 class="text-xl font-semibold tracking-wide">
+                {% block header_title %}Dashboard{% endblock %}
+            </h2>
+
+            <div class="flex items-center gap-4">
+                <i class="fa-regular fa-bell text-lg hover:text-[#38bdf8] cursor-pointer"></i>
+
+                <div class="flex items-center gap-2 bg-[#0d1628] px-3 py-1 rounded-lg border border-[#1e293b]">
+                    <i class="fa-solid fa-user text-[#38bdf8]"></i>
+                    <span class="text-sm">Admin</span>
+                </div>
+            </div>
+
+        </header>
+
+        <!-- BLOQUE DE CONTENIDO -->
+        <section>
+            {% block content %}{% endblock %}
+        </section>
+
+        <!-- FOOTER -->
+        <footer class="mt-12 text-center text-xs text-[#64748b]">
+            © {{ now|date:"Y" }} Chinelín — Todos los derechos reservados
+        </footer>
+
+    </main>
+
+</body>
+</html>

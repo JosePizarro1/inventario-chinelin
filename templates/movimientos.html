@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="max-w-6xl mx-auto mt-6 bg-[#0f172a] p-6 rounded-xl shadow-xl">
+
+    <div class="flex justify-between items-center mb-6">
+        <h1 class="text-2xl text-white font-bold">Movimientos del Inventario</h1>
+    </div>
+
+    <table id="tablaMovimientos" class="w-full text-white text-sm stripe hover compact">
+        <thead class="bg-[#1e293b] text-left">
+            <tr>
+                <th class="p-2">Producto</th>
+                <th class="p-2">Tipo</th>
+                <th class="p-2">Cantidad</th>
+                <th class="p-2">Motivo</th>
+                <th class="p-2">Usuario</th>
+                <th class="p-2">Fecha</th>
+            </tr>
+        </thead>
+    </table>
+</div>
+
+<link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.css" />
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.js"></script>
+
+<style>
+.badge {
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+}
+.badge-entrada {
+    background-color: rgba(16, 185, 129, 0.2);
+    color: #10b981;
+}
+.badge-salida {
+    background-color: rgba(239, 68, 68, 0.2);
+    color: #ef4444;
+}
+.badge-ajuste {
+    background-color: rgba(234, 179, 8, 0.2);
+    color: #eab308;
+}
+.motivo-box {
+    background: #1e293b;
+    padding: 6px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    color: #94a3b8;
+}
+.fecha-box {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: #cbd5e1;
+}
+</style>
+
+<script>
+$(document).ready(function () {
+    $('#tablaMovimientos').DataTable({
+        ajax: {
+            url: "/movimientos/json/",
+            dataSrc: "data"
+        },
+        pageLength: 10,
+        language: {
+            url: '//cdn.datatables.net/plug-ins/1.13.6/i18n/es-ES.json'
+        },
+        columns: [
+            { data: "producto" },
+
+            /* ---------- Tipo visual ---------- */
+            {
+                data: "tipo",
+                render: function(value) {
+                    if (value === "ENTRADA") return `<span class="badge badge-entrada">Entrada</span>`;
+                    if (value === "SALIDA") return `<span class="badge badge-salida">Salida</span>`;
+                    return `<span class="badge badge-ajuste">Ajuste</span>`;
+                }
+            },
+
+            /* ---------- Cantidad con color según tipo ---------- */
+            {
+                data: null,
+                render: function(row) {
+                    const colClass = row.tipo === "SALIDA"
+                        ? "text-red-400"
+                        : "text-green-400";
+                    const signo = row.tipo === "SALIDA" ? "-" : "+";
+                    return `<span class="${colClass} font-semibold">${signo}${row.cantidad}</span>`;
+                }
+            },
+
+            /* ---------- Motivo estilizado ---------- */
+            {
+                data: "motivo",
+                render: function(value) {
+                    if (!value) return `<span class="motivo-box">—</span>`;
+                    return `<span class="motivo-box">${value}</span>`;
+                }
+            },
+
+            { data: "usuario" },
+
+            /* ---------- Fecha con icono ---------- */
+            {
+                data: "fecha",
+                render: function(value) {
+                    return `
+                        <div class="fecha-box">
+                            <i class="fa fa-calendar"></i> 
+                            ${value}
+                        </div>
+                    `;
+                }
+            }
+        ]
+    });
+});
+</script>
+
+{% endblock %}
